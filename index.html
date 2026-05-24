@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Winning Streak">
+<title>Winning Streak 🔥</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #FFD700; --orange: #FF6B00; --pink: #FF2D78;
+    --cyan: #00E5FF; --green: #00FF87; --purple: #7B2FFF;
+    --bg: #0A0A12; --bg2: #12121E; --bg3: #1A1A2E;
+    --text: #FFFFFF; --text2: #8888AA; --border: rgba(255,255,255,0.08);
+    --safe-top: env(safe-area-inset-top,0px); --safe-bottom: env(safe-area-inset-bottom,0px);
+    --rung-h: 72px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text);
+    min-height:100vh; min-height:-webkit-fill-available;
+    overflow-x:hidden; padding-top:var(--safe-top); padding-bottom:var(--safe-bottom);
+  }
+  ::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-track{background:var(--bg2)} ::-webkit-scrollbar-thumb{background:var(--purple);border-radius:2px}
+
+  /* ── NAV ── */
+  .nav {
+    position:fixed; bottom:0; left:0; right:0; z-index:200;
+    background:rgba(10,10,18,0.97); backdrop-filter:blur(20px);
+    border-top:1px solid var(--border); display:flex; padding:8px 0;
+    padding-bottom:calc(8px + var(--safe-bottom));
+  }
+  .nav-btn {
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+    background:none; border:none; color:var(--text2); font-family:'DM Sans',sans-serif;
+    font-size:10px; font-weight:500; cursor:pointer; padding:4px 0;
+    transition:color 0.2s; letter-spacing:0.5px; text-transform:uppercase;
+  }
+  .nav-btn.active{color:var(--gold)} .nav-btn .icon{font-size:22px}
+
+  /* ── PAGES ── */
+  .page{display:none; max-width:480px; margin:0 auto; padding-bottom:90px;}
+  .page.active{display:block;}
+
+  /* ── HEADER ── */
+  .app-header {
+    padding:18px 16px 10px; max-width:480px; margin:0 auto;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .app-title {
+    font-family:'Bebas Neue',sans-serif; font-size:38px; letter-spacing:2px; line-height:1;
+    background:linear-gradient(135deg,var(--gold),var(--orange),var(--pink));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .header-right { display:flex; align-items:center; gap:8px; }
+  .header-target-pill {
+    display:flex; align-items:center; gap:5px;
+    background:rgba(123,47,255,0.2); border:1px solid rgba(123,47,255,0.4);
+    border-radius:100px; padding:5px 12px; cursor:pointer; transition:background 0.2s;
+  }
+  .header-target-pill:active{background:rgba(123,47,255,0.35)}
+  .pill-label{font-size:10px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+  .pill-num{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--purple);line-height:1}
+  .pill-icon{font-size:13px}
+
+  /* ── LOG PAGE LAYOUT ── */
+  #page-log { padding:0 0 90px; }
+
+  /* ── LADDER SECTION ── */
+  .ladder-section {
+    padding: 0 16px;
+    margin-bottom: 16px;
+  }
+  .ladder-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 10px 0 12px;
+  }
+  .ladder-title {
+    font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px; color:var(--text2);
+  }
+  .ladder-title span { color:var(--text); }
+  .today-count-badge {
+    display:flex; align-items:center; gap:5px;
+    background:rgba(0,229,255,0.1); border:1px solid rgba(0,229,255,0.2);
+    border-radius:100px; padding:4px 12px; font-size:12px; color:var(--cyan); font-weight:700;
+  }
+
+  /* ── THE VISUAL LADDER ── */
+  .ladder-wrap {
+    position: relative;
+    /* two vertical rails */
+  }
+  /* Left & right rails */
+  .ladder-wrap::before, .ladder-wrap::after {
+    content:''; position:absolute; top:0; bottom:0; width:6px; border-radius:3px;
+    background:linear-gradient(180deg, rgba(123,47,255,0.6), rgba(255,45,120,0.3));
+    pointer-events:none; z-index:1;
+  }
+  .ladder-wrap::before { left: 18px; }
+  .ladder-wrap::after  { right: 18px; }
+
+  .ladder-rungs {
+    display:flex; flex-direction:column-reverse; /* rung 1 at bottom, highest at top */
+    gap:0; position:relative; z-index:2;
+    min-height: 80px;
+  }
+
+  .rung {
+    height: var(--rung-h);
+    display:flex; align-items:center; gap:0;
+    position:relative;
+    transition: background 0.3s;
+  }
+
+  /* Horizontal rung bar behind content */
+  .rung::before {
+    content:''; position:absolute; left:0; right:0; top:50%; height:3px;
+    background: rgba(255,255,255,0.06); transform:translateY(-50%);
+    pointer-events:none;
+  }
+  .rung.filled::before {
+    background: linear-gradient(90deg, rgba(123,47,255,0.25), rgba(255,45,120,0.15));
+  }
+  .rung.milestone-rung::before {
+    background: linear-gradient(90deg, rgba(255,215,0,0.3), rgba(255,107,0,0.2));
+  }
+  .rung.goal-rung::before {
+    background: linear-gradient(90deg, rgba(0,255,135,0.3), rgba(0,229,255,0.2));
+  }
+
+  /* Rung number — sits on the left rail */
+  .rung-num {
+    font-family:'Bebas Neue',sans-serif;
+    font-size: 28px;
+    line-height:1;
+    min-width: 42px;
+    text-align:center;
+    color: rgba(255,255,255,0.12);
+    position:relative; z-index:3;
+    transition: color 0.4s;
+    flex-shrink:0;
+  }
+  .rung.filled .rung-num { color: rgba(255,255,255,0.35); }
+  .rung.milestone-rung .rung-num { color: var(--gold); }
+  .rung.goal-rung .rung-num { color: var(--green); }
+  .rung.player-rung .rung-num { color: var(--cyan); }
+
+  /* Win content in the middle */
+  .rung-content {
+    flex:1; padding: 0 8px;
+    position:relative; z-index:3;
+    opacity:0; transform:translateX(-8px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    min-width:0;
+  }
+  .rung.filled .rung-content { opacity:1; transform:translateX(0); }
+
+  .rung-label {
+    font-size:14px; font-weight:600; color:var(--text);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .rung-meta {
+    font-size:11px; color:var(--text2); margin-top:2px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .rung-badge-tag {
+    font-size:10px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase;
+    padding:1px 6px; border-radius:100px;
+  }
+  .rung-badge-tag.milestone { background:rgba(255,215,0,0.15); color:var(--gold); }
+  .rung-badge-tag.goal      { background:rgba(0,255,135,0.15); color:var(--green); }
+
+  /* Right side badge */
+  .rung-icon {
+    font-size:20px; min-width:42px; text-align:center;
+    position:relative; z-index:3; flex-shrink:0;
+    opacity:0; transform:scale(0.5);
+    transition: opacity 0.3s 0.15s ease, transform 0.4s 0.15s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .rung.filled .rung-icon { opacity:1; transform:scale(1); }
+
+  /* ── PLAYER MARKER ── */
+  .player-marker {
+    position:absolute;
+    left: 50%; transform: translateX(-50%);
+    z-index: 10;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    transition: bottom 0.55s cubic-bezier(0.34,1.4,0.64,1);
+    pointer-events:none;
+  }
+  .player-avatar {
+    width:44px; height:44px; border-radius:50%;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px; line-height:1;
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.3), 0 0 20px rgba(0,229,255,0.4);
+    animation: markerGlow 2s ease-in-out infinite alternate;
+  }
+  @keyframes markerGlow {
+    from { box-shadow: 0 0 0 3px rgba(0,229,255,0.3), 0 0 16px rgba(0,229,255,0.3); }
+    to   { box-shadow: 0 0 0 3px rgba(0,229,255,0.5), 0 0 28px rgba(0,229,255,0.6); }
+  }
+  .player-label {
+    font-family:'Bebas Neue',sans-serif; font-size:11px; letter-spacing:1px;
+    color:var(--cyan); background:rgba(0,229,255,0.12); padding:2px 8px; border-radius:100px;
+    white-space:nowrap;
+  }
+
+  /* Empty ladder state */
+  .ladder-empty {
+    text-align:center; padding:32px 20px;
+    color:var(--text2); font-size:14px; line-height:1.7;
+  }
+  .ladder-empty-icon { font-size:40px; display:block; margin-bottom:10px; }
+
+  /* ── LOG INPUT (sticky bottom of page above nav) ── */
+  .log-panel {
+    position:sticky; bottom:0; z-index:150;
+    background:rgba(10,10,18,0.97); backdrop-filter:blur(16px);
+    border-top:1px solid var(--border);
+    padding:12px 16px calc(12px + var(--safe-bottom));
+  }
+  .log-row { display:flex; gap:10px; align-items:center; }
+  .win-input {
+    flex:1; background:var(--bg3); border:1px solid var(--border); border-radius:14px;
+    padding:13px 16px; color:var(--text); font-family:'DM Sans',sans-serif;
+    font-size:15px; outline:none; transition:border-color 0.2s;
+  }
+  .win-input::placeholder{color:var(--text2)}
+  .win-input:focus{border-color:rgba(255,215,0,0.45)}
+  .log-btn {
+    background:linear-gradient(135deg,var(--gold),var(--orange));
+    border:none; border-radius:14px; padding:13px 18px;
+    font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1px;
+    color:var(--bg); cursor:pointer; transition:transform 0.1s;
+    box-shadow:0 4px 20px rgba(255,107,0,0.35); white-space:nowrap;
+    flex-shrink:0;
+  }
+  .log-btn:active{transform:scale(0.95)}
+
+  /* ── STATS CARDS (compact strip above ladder) ── */
+  .stats-strip {
+    display:grid; grid-template-columns:1fr 1fr 1fr 1fr;
+    gap:8px; padding:0 16px 12px;
+  }
+  .strip-card {
+    background:var(--bg3); border:1px solid var(--border); border-radius:12px;
+    padding:10px 8px; text-align:center;
+  }
+  .strip-num {
+    font-family:'Bebas Neue',sans-serif; font-size:28px; line-height:1;
+    background:linear-gradient(135deg,var(--gold),var(--orange));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .strip-num.green { background:linear-gradient(135deg,var(--green),var(--cyan)); -webkit-background-clip:text; background-clip:text; }
+  .strip-lbl { font-size:9px; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px; }
+
+  /* goal bar strip */
+  .goal-strip {
+    margin:0 16px 12px;
+    background:var(--bg3); border:1px solid var(--border); border-radius:14px; padding:12px 14px;
+  }
+  .goal-strip.hit { border-color:rgba(0,255,135,0.35); background:linear-gradient(135deg,rgba(0,255,135,0.06),rgba(0,229,255,0.04)); }
+  .goal-strip-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .goal-strip-label { font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:1px; font-weight:600; }
+  .goal-strip-frac { font-family:'Bebas Neue',sans-serif; font-size:18px; color:var(--text2); }
+  .goal-strip-frac.done { color:var(--green); }
+  .goal-bar { height:8px; background:rgba(255,255,255,0.07); border-radius:100px; overflow:hidden; }
+  .goal-fill {
+    height:100%; border-radius:100px;
+    background:linear-gradient(90deg,var(--purple),var(--cyan),var(--green));
+    transition:width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .goal-fill.done { background:linear-gradient(90deg,var(--green),var(--cyan)); }
+  .goal-hit-text { margin-top:6px; font-size:11px; color:var(--green); font-weight:700; letter-spacing:1px; text-transform:uppercase; display:none; }
+  .goal-strip.hit .goal-hit-text { display:block; }
+
+  /* milestone strip */
+  .milestone-strip {
+    margin:0 16px 14px;
+    background:var(--bg3); border:1px solid var(--border); border-radius:14px; padding:10px 14px;
+  }
+  .ms-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .ms-label { font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:1px; font-weight:600; }
+  .ms-val { font-size:11px; color:var(--gold); font-weight:700; }
+  .ms-bar { height:6px; background:rgba(255,255,255,0.07); border-radius:100px; overflow:hidden; }
+  .ms-fill { height:100%; border-radius:100px; background:linear-gradient(90deg,var(--purple),var(--pink),var(--orange)); transition:width 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+
+  /* ── FULL STATS PAGE ── */
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; padding:0 16px; }
+  .stat-card { background:var(--bg3); border:1px solid var(--border); border-radius:16px; padding:16px; text-align:center; }
+  .stat-card.wide { grid-column:span 2; }
+  .stat-card.green-card { border-color:rgba(0,255,135,0.2); }
+  .stat-num { font-family:'Bebas Neue',sans-serif; font-size:48px; line-height:1; background:linear-gradient(135deg,var(--cyan),var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .stat-num.green { background:linear-gradient(135deg,var(--green),var(--cyan)); -webkit-background-clip:text; background-clip:text; }
+  .stat-lbl { font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+
+  .section-title { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; color:var(--text2); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .section-title span { color:var(--text); }
+
+  .chart-tabs { display:flex; gap:6px; margin-bottom:16px; padding:0 16px; }
+  .chart-tab { flex:1; background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:8px; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600; color:var(--text2); cursor:pointer; transition:all 0.2s; text-transform:uppercase; letter-spacing:0.5px; }
+  .chart-tab.active { background:linear-gradient(135deg,var(--purple),var(--pink)); border-color:transparent; color:#fff; }
+  .chart-wrap { background:var(--bg3); border:1px solid var(--border); border-radius:16px; padding:20px 16px 12px; margin:0 16px 16px; }
+  .chart-legend { display:flex; gap:16px; margin-bottom:14px; }
+  .legend-item { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text2); }
+  .legend-dot { width:8px; height:8px; border-radius:50%; }
+  .legend-dot.wins { background:linear-gradient(135deg,var(--cyan),var(--purple)); }
+  .legend-dot.target { background:var(--green); }
+  .chart-bars { display:flex; align-items:flex-end; gap:4px; height:120px; margin-bottom:8px; }
+  .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; height:100%; justify-content:flex-end; }
+  .bar { width:100%; border-radius:5px 5px 0 0; background:linear-gradient(180deg,var(--cyan),var(--purple)); transition:height 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+  .bar.today { background:linear-gradient(180deg,var(--gold),var(--orange)); }
+  .bar.goal-bar { background:linear-gradient(180deg,var(--green),#00AA60); }
+  .bar-count { font-size:9px; font-weight:700; color:var(--text2); min-height:12px; text-align:center; width:100%; }
+  .bar-count.has-wins { color:var(--cyan); } .bar-count.today-count { color:var(--gold); } .bar-count.goal-count { color:var(--green); }
+  .bar-labels { display:flex; gap:4px; }
+  .bar-label { flex:1; text-align:center; font-size:9px; color:var(--text2); text-transform:uppercase; font-weight:600; }
+  .bar-label.today { color:var(--gold); }
+
+  /* ── HISTORY ── */
+  .history-group { margin-bottom:24px; padding:0 16px; }
+  .history-date { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:2px; color:var(--text2); margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; }
+  .history-goal-badge { font-size:10px; background:rgba(0,255,135,0.15); border:1px solid rgba(0,255,135,0.3); color:var(--green); border-radius:100px; padding:2px 8px; font-family:'DM Sans',sans-serif; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; }
+  .hist-item { display:flex; align-items:center; gap:10px; background:var(--bg3); border:1px solid var(--border); border-radius:12px; padding:10px 14px; margin-bottom:6px; }
+  .hist-rank { font-family:'Bebas Neue',sans-serif; font-size:18px; color:var(--text2); min-width:30px; }
+  .hist-label { flex:1; font-size:13px; font-weight:500; }
+  .hist-time { font-size:11px; color:var(--text2); }
+
+  /* ── SETTINGS ── */
+  .settings-section { margin-bottom:28px; padding:0 16px; }
+  .settings-section-title { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:2px; color:var(--text2); margin-bottom:12px; }
+  .setting-card { background:var(--bg3); border:1px solid var(--border); border-radius:16px; padding:20px; }
+  .setting-name { font-size:15px; font-weight:600; } .setting-desc { font-size:12px; color:var(--text2); margin-top:3px; margin-bottom:16px; }
+  .target-controls { display:flex; align-items:center; justify-content:center; gap:20px; margin-bottom:18px; }
+  .target-btn { width:44px; height:44px; border-radius:12px; border:none; background:rgba(255,255,255,0.08); color:var(--text); font-size:24px; cursor:pointer; transition:background 0.15s; }
+  .target-btn:active { background:rgba(255,255,255,0.18); }
+  .target-display { font-family:'Bebas Neue',sans-serif; font-size:48px; line-height:1; color:var(--purple); min-width:60px; text-align:center; }
+  .save-target-btn { width:100%; background:linear-gradient(135deg,var(--purple),var(--pink)); border:none; border-radius:12px; padding:14px; font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px; color:#fff; cursor:pointer; }
+  .save-target-btn:active { opacity:0.85; }
+  .save-confirm { text-align:center; color:var(--green); font-size:13px; font-weight:600; margin-top:10px; opacity:0; transition:opacity 0.3s; }
+  .save-confirm.show { opacity:1; }
+  .danger-btn { width:100%; background:rgba(255,45,120,0.1); border:1px solid rgba(255,45,120,0.25); border-radius:12px; padding:14px; color:var(--pink); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; margin-top:8px; }
+
+  /* ── MODALS ── */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.78); backdrop-filter:blur(8px); z-index:500; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity 0.3s; }
+  .modal-overlay.show { opacity:1; pointer-events:all; }
+  .modal { background:linear-gradient(135deg,var(--bg3),#1E1E3A); border-radius:24px; padding:36px 28px; text-align:center; max-width:320px; width:90%; transform:scale(0.85); transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+  .modal-overlay.show .modal { transform:scale(1); }
+  #milestoneModal .modal { border:1px solid rgba(255,215,0,0.3); box-shadow:0 0 60px rgba(255,215,0,0.15); }
+  #goalModal .modal { border:1px solid rgba(0,255,135,0.3); box-shadow:0 0 60px rgba(0,255,135,0.12); }
+  .modal-emoji { font-size:56px; display:block; margin-bottom:12px; animation:bounce 0.6s ease infinite alternate; }
+  @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-10px)} }
+  .modal-streak { font-family:'Bebas Neue',sans-serif; font-size:64px; line-height:1; background:linear-gradient(135deg,var(--gold),var(--orange)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  #goalModal .modal-streak { background:linear-gradient(135deg,var(--green),var(--cyan)); -webkit-background-clip:text; background-clip:text; }
+  .modal-title { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:2px; color:#fff; margin:4px 0 12px; }
+  .modal-quote { font-size:14px; color:var(--text2); line-height:1.5; margin-bottom:24px; font-style:italic; }
+  .modal-close { background:linear-gradient(135deg,var(--gold),var(--orange)); border:none; border-radius:12px; padding:14px 36px; font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px; color:var(--bg); cursor:pointer; }
+  #goalModal .modal-close { background:linear-gradient(135deg,var(--green),var(--cyan)); }
+
+  /* ── CONFETTI ── */
+  .confetti-container { position:fixed; inset:0; pointer-events:none; z-index:999; overflow:hidden; }
+  .confetti-piece { position:absolute; top:-10px; border-radius:2px; animation:confettiFall linear forwards; }
+  @keyframes confettiFall { 0%{transform:translateY(0) rotate(0deg);opacity:1} 80%{opacity:1} 100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+
+  /* ── EMPTY ── */
+  .empty { text-align:center; padding:40px 20px; color:var(--text2); }
+  .empty-icon { font-size:48px; margin-bottom:12px; display:block; }
+  .empty-text { font-size:14px; line-height:1.6; }
+
+  /* page padding for non-log pages */
+  #page-stats, #page-history, #page-settings { padding-top:4px; }
+  #page-stats .section-title, #page-history .section-title { padding: 0 16px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="app-header">
+  <div class="app-title">WINNING STREAK</div>
+  <div class="header-right">
+    <div class="header-target-pill" onclick="switchPage('settings',document.querySelectorAll('.nav-btn')[3])">
+      <span class="pill-label">Goal</span>
+      <span class="pill-num" id="headerTarget">10</span>
+      <span class="pill-icon">🎯</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PAGE: LOG ══════════ -->
+<div class="page active" id="page-log">
+
+  <!-- Quick stats strip -->
+  <div class="stats-strip">
+    <div class="strip-card">
+      <div class="strip-num" id="stripToday">0</div>
+      <div class="strip-lbl">Today</div>
+    </div>
+    <div class="strip-card">
+      <div class="strip-num" id="stripWeek">0</div>
+      <div class="strip-lbl">Week</div>
+    </div>
+    <div class="strip-card">
+      <div class="strip-num" id="stripAllTime">0</div>
+      <div class="strip-lbl">All Time</div>
+    </div>
+    <div class="strip-card">
+      <div class="strip-num green" id="stripGoalDays">0</div>
+      <div class="strip-lbl">🎯 Days</div>
+    </div>
+  </div>
+
+  <!-- Daily goal bar -->
+  <div class="goal-strip" id="goalStrip">
+    <div class="goal-strip-row">
+      <div class="goal-strip-label">Daily Goal</div>
+      <div class="goal-strip-frac" id="goalFrac">0 / 10</div>
+    </div>
+    <div class="goal-bar"><div class="goal-fill" id="goalFill" style="width:0%"></div></div>
+    <div class="goal-hit-text">✅ Daily Goal Smashed!</div>
+  </div>
+
+  <!-- Milestone progress -->
+  <div class="milestone-strip">
+    <div class="ms-row">
+      <div class="ms-label">Next Milestone</div>
+      <div class="ms-val" id="msVal">0 / 5</div>
+    </div>
+    <div class="ms-bar"><div class="ms-fill" id="msFill" style="width:0%"></div></div>
+  </div>
+
+  <!-- THE LADDER -->
+  <div class="ladder-section">
+    <div class="ladder-header">
+      <div class="ladder-title"><span>TODAY'S</span> LADDER</div>
+      <div class="today-count-badge" id="todayBadge" style="display:none">
+        <span>⚡</span><span id="todayCountLbl">0</span>
+      </div>
+    </div>
+
+    <!-- Empty state shown before any wins -->
+    <div class="ladder-empty" id="ladderEmpty">
+      <span class="ladder-empty-icon">🎯</span>
+      Start climbing — log your first win!
+    </div>
+
+    <!-- Ladder itself (hidden until first win) -->
+    <div class="ladder-wrap" id="ladderWrap" style="display:none">
+      <!-- Player marker -->
+      <div class="player-marker" id="playerMarker" style="bottom:0">
+        <div class="player-avatar">🏃</div>
+        <div class="player-label">YOU</div>
+      </div>
+      <!-- Rungs rendered here -->
+      <div class="ladder-rungs" id="ladderRungs"></div>
+    </div>
+  </div>
+
+  <!-- Sticky log input -->
+  <div class="log-panel">
+    <div class="log-row">
+      <input class="win-input" id="winInput" type="text" placeholder="What's the win? e.g. 'Gym done ✅'" maxlength="60">
+      <button class="log-btn" onclick="logWin()">LOG W 🏆</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PAGE: STATS ══════════ -->
+<div class="page" id="page-stats">
+  <div class="section-title" style="padding:12px 16px 8px"><span>YOUR</span> STATS</div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-num" id="statToday">0</div><div class="stat-lbl">Today</div></div>
+    <div class="stat-card"><div class="stat-num" id="statWeek">0</div><div class="stat-lbl">This Week</div></div>
+    <div class="stat-card"><div class="stat-num" id="statMonth">0</div><div class="stat-lbl">This Month</div></div>
+    <div class="stat-card"><div class="stat-num" id="statAllTime">0</div><div class="stat-lbl">All Time</div></div>
+    <div class="stat-card green-card"><div class="stat-num green" id="statGoalDays">0</div><div class="stat-lbl">🎯 Goal Days Hit</div></div>
+    <div class="stat-card"><div class="stat-num" id="statBestDay">0</div><div class="stat-lbl">Best Day</div></div>
+  </div>
+  <div class="chart-tabs">
+    <button class="chart-tab active" onclick="switchChart('week',this)">Week</button>
+    <button class="chart-tab" onclick="switchChart('month',this)">Month</button>
+    <button class="chart-tab" onclick="switchChart('alltime',this)">All Time</button>
+  </div>
+  <div class="chart-wrap">
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot wins"></div>Wins</div>
+      <div class="legend-item"><div class="legend-dot target"></div>Goal hit</div>
+    </div>
+    <div class="chart-bars" id="chartBars"></div>
+    <div class="bar-labels" id="chartLabels"></div>
+  </div>
+</div>
+
+<!-- ══════════ PAGE: HISTORY ══════════ -->
+<div class="page" id="page-history">
+  <div class="section-title" style="padding:12px 16px 8px"><span>WIN</span> HISTORY</div>
+  <div id="historyList"></div>
+</div>
+
+<!-- ══════════ PAGE: SETTINGS ══════════ -->
+<div class="page" id="page-settings">
+  <div class="section-title" style="padding:12px 16px 8px"><span>SETTINGS</span></div>
+  <div class="settings-section">
+    <div class="settings-section-title">Daily Goal</div>
+    <div class="setting-card">
+      <div class="setting-name">Daily Win Target</div>
+      <div class="setting-desc">How many wins to hit your daily goal</div>
+      <div class="target-controls">
+        <button class="target-btn" onclick="changeTarget(-1)">−</button>
+        <div class="target-display" id="targetDisplay">10</div>
+        <button class="target-btn" onclick="changeTarget(1)">+</button>
+      </div>
+      <button class="save-target-btn" onclick="saveTarget()">SAVE TARGET 🎯</button>
+      <div class="save-confirm" id="saveConfirm">✅ Target saved!</div>
+    </div>
+  </div>
+  <div class="settings-section">
+    <div class="settings-section-title">Data</div>
+    <div class="setting-card">
+      <div class="setting-name">Reset All Data</div>
+      <div class="setting-desc">Wipe all wins and start fresh. Cannot be undone.</div>
+      <button class="danger-btn" onclick="resetData()">🗑️ Delete All Wins</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="switchPage('log',this)"><span class="icon">🏆</span>Log</button>
+  <button class="nav-btn" onclick="switchPage('stats',this)"><span class="icon">📊</span>Stats</button>
+  <button class="nav-btn" onclick="switchPage('history',this)"><span class="icon">📜</span>History</button>
+  <button class="nav-btn" onclick="switchPage('settings',this)"><span class="icon">⚙️</span>Settings</button>
+</nav>
+
+<!-- CONFETTI -->
+<div class="confetti-container" id="confettiContainer"></div>
+
+<!-- MILESTONE MODAL -->
+<div class="modal-overlay" id="milestoneModal" onclick="closeModal('milestoneModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <span class="modal-emoji" id="modalEmoji">🎉</span>
+    <div class="modal-streak" id="modalStreak">5</div>
+    <div class="modal-title" id="modalTitle">WINNING STREAK!</div>
+    <div class="modal-quote" id="modalQuote"></div>
+    <button class="modal-close" onclick="closeModal('milestoneModal')">LET'S GO 🔥</button>
+  </div>
+</div>
+
+<!-- GOAL MODAL -->
+<div class="modal-overlay" id="goalModal" onclick="closeModal('goalModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <span class="modal-emoji">🎯</span>
+    <div class="modal-streak" id="goalModalNum">10</div>
+    <div class="modal-title">DAILY GOAL HIT!</div>
+    <div class="modal-quote" id="goalModalQuote"></div>
+    <button class="modal-close" onclick="closeModal('goalModal')">KEEP GOING 💪</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+const STORAGE_KEY = 'winningStreak_v3';
+
+const QUOTES = [
+  "You didn't come this far to only come this far.",
+  "Stack the W's. The life you want is built on days like this.",
+  "Small wins compound. You're building something real.",
+  "Champions don't wait for motivation. They build it.",
+  "This is what momentum looks like. Keep going.",
+  "Every win is proof you showed up. That's everything.",
+  "You're in the 1% of people who actually do the work.",
+  "The streak is alive. Feed it.",
+  "Winning is a habit. And you're forming it right now.",
+];
+const GOAL_QUOTES = [
+  "Daily mission complete. Now go beyond it.",
+  "You set the target. You hit it. That's called discipline.",
+  "Goal crushed. But champions don't stop here.",
+  "You promised yourself this. And you delivered.",
+  "Today's goal? Done. Tomorrow's? Already loading.",
+];
+const MILESTONE_EMOJIS = ['🎉','🔥','⚡','🏆','👑','💥','🚀','🌟','💪','🎯'];
+const COLORS = ['#FFD700','#FF6B00','#FF2D78','#00E5FF','#00FF87','#7B2FFF','#FF9500','#00D4FF'];
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {wins:[],target:10}; }
+  catch { return {wins:[],target:10}; }
+}
+function saveData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+function todayStr() {
+  const n=new Date();
+  return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+}
+function fmt12h(iso) {
+  const d=new Date(iso); let h=d.getHours(),m=d.getMinutes(),ap=h>=12?'PM':'AM';
+  h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`;
+}
+function fmtDate(ds) {
+  const [y,mo,d]=ds.split('-').map(Number), dt=new Date(y,mo-1,d);
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const tod=todayStr();
+  const yd=new Date(); yd.setDate(yd.getDate()-1);
+  const ys=`${yd.getFullYear()}-${String(yd.getMonth()+1).padStart(2,'0')}-${String(yd.getDate()).padStart(2,'0')}`;
+  if(ds===tod) return 'Today'; if(ds===ys) return 'Yesterday';
+  return `${days[dt.getDay()]}, ${months[mo-1]} ${d}`;
+}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ═══════════════════════════════════════════════
+// LOG WIN
+// ═══════════════════════════════════════════════
+function logWin() {
+  const input = document.getElementById('winInput');
+  const label = input.value.trim();
+  if (!label) {
+    input.focus(); input.style.borderColor='rgba(255,45,120,0.6)';
+    setTimeout(()=>input.style.borderColor='',1000); return;
+  }
+  const data = loadData();
+  const today = todayStr();
+  const prevToday = data.wins.filter(w=>w.date===today).length;
+
+  data.wins.unshift({id:Date.now(), label, date:today, time:new Date().toISOString()});
+  saveData(data);
+  input.value=''; input.blur();
+
+  const total = data.wins.length;
+  const newToday = prevToday + 1;
+  const target = data.target || 10;
+  const isMilestone = total % 5 === 0;
+  const justHitGoal = newToday === target;
+
+  renderAll(true); // true = animate new rung
+
+  if (justHitGoal) setTimeout(()=>showGoalModal(target), 500);
+  else if (isMilestone) setTimeout(()=>showMilestone(total), 500);
+}
+
+document.getElementById('winInput').addEventListener('keydown', e=>{ if(e.key==='Enter') logWin(); });
+
+// ═══════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════
+function renderAll(animate) {
+  const data = loadData();
+  const today = todayStr();
+  const todayWins = data.wins.filter(w=>w.date===today);
+  const target = data.target || 10;
+  const todayCount = todayWins.length;
+  const total = data.wins.length;
+
+  // Header pill
+  document.getElementById('headerTarget').textContent = target;
+
+  // Stats strip
+  const now = new Date();
+  const dow = now.getDay(), diffToMon = dow===0?6:dow-1;
+  const wkStart = new Date(now); wkStart.setDate(now.getDate()-diffToMon); wkStart.setHours(0,0,0,0);
+  const byCounts = {};
+  data.wins.forEach(w=>{ byCounts[w.date]=(byCounts[w.date]||0)+1; });
+  const goalDaysHit = Object.values(byCounts).filter(c=>c>=target).length;
+
+  document.getElementById('stripToday').textContent = todayCount;
+  document.getElementById('stripWeek').textContent  = data.wins.filter(w=>new Date(w.time)>=wkStart).length;
+  document.getElementById('stripAllTime').textContent = total;
+  document.getElementById('stripGoalDays').textContent = goalDaysHit;
+
+  // Goal bar
+  const goalPct = Math.min((todayCount/target)*100,100);
+  const goalHit = todayCount >= target;
+  const goalStrip = document.getElementById('goalStrip');
+  document.getElementById('goalFill').style.width = goalPct+'%';
+  document.getElementById('goalFill').className = 'goal-fill'+(goalHit?' done':'');
+  document.getElementById('goalFrac').textContent = `${todayCount} / ${target}`;
+  document.getElementById('goalFrac').className = 'goal-strip-frac'+(goalHit?' done':'');
+  goalStrip.className = 'goal-strip'+(goalHit?' hit':'');
+
+  // Milestone bar
+  const msPct = ((total%5)/5)*100;
+  document.getElementById('msFill').style.width = (total%5===0&&total>0?100:msPct)+'%';
+  document.getElementById('msVal').textContent = `${total%5===0&&total>0?5:total%5} / 5`;
+
+  // Today badge
+  const badge = document.getElementById('todayBadge');
+  if (todayCount > 0) { badge.style.display='flex'; document.getElementById('todayCountLbl').textContent=`${todayCount} win${todayCount>1?'s':''}`; }
+  else badge.style.display='none';
+
+  // Ladder
+  renderLadder(todayWins, target, animate);
+}
+
+const RUNG_H = 72; // px, must match --rung-h
+
+function renderLadder(todayWins, target, animate) {
+  const empty  = document.getElementById('ladderEmpty');
+  const wrap   = document.getElementById('ladderWrap');
+  const rungs  = document.getElementById('ladderRungs');
+  const marker = document.getElementById('playerMarker');
+
+  if (todayWins.length === 0) {
+    empty.style.display = 'block';
+    wrap.style.display  = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  wrap.style.display  = 'block';
+
+  // Build rungs: index 0 = rung #1 (bottom), displayed column-reverse so highest is at top
+  // We show rungs 1..todayWins.length (all of today)
+  const n = todayWins.length;
+
+  // wins are stored newest-first; rung #n (highest) = wins[0], rung #1 = wins[n-1]
+  let html = '';
+  for (let r = 1; r <= n; r++) {
+    const winIdx = n - r; // wins[0] = rung n, wins[n-1] = rung 1
+    const win = todayWins[winIdx];
+    const isMilestone = r % 5 === 0;
+    const isGoal = r === target;
+
+    let cls = 'rung filled';
+    if (isMilestone) cls += ' milestone-rung';
+    if (isGoal)      cls += ' goal-rung';
+
+    let icon = '✅';
+    if (isGoal)      icon = '🎯';
+    else if (isMilestone) icon = '⭐';
+    else if (r === n) icon = '🔥'; // top rung always fire
+
+    let badge = '';
+    if (isGoal)           badge = '<span class="rung-badge-tag goal">Goal</span>';
+    else if (isMilestone) badge = '<span class="rung-badge-tag milestone">Milestone</span>';
+
+    html += `
+      <div class="${cls}" data-rung="${r}">
+        <div class="rung-num">${r}</div>
+        <div class="rung-content">
+          <div class="rung-label">${escHtml(win.label)}</div>
+          <div class="rung-meta">${fmt12h(win.time)} ${badge}</div>
+        </div>
+        <div class="rung-icon">${icon}</div>
+      </div>`;
+  }
+  rungs.innerHTML = html;
+
+  // Set ladder wrap height so marker has room
+  const totalH = n * RUNG_H + 60; // 60 for player marker above top rung
+  wrap.style.minHeight = totalH + 'px';
+
+  // Position player marker — sits above the top (most recent) rung
+  // column-reverse: rung #n is visually at top = position from bottom: (n-1)*RUNG_H + RUNG_H/2
+  // marker bottom = (n)*RUNG_H (just above the top rung centre)
+  const markerBottom = (n - 1) * RUNG_H + RUNG_H / 2 + 18;
+  if (!animate) {
+    // No transition on first paint
+    marker.style.transition = 'none';
+    marker.style.bottom = markerBottom + 'px';
+    requestAnimationFrame(()=>{ marker.style.transition = ''; });
+  } else {
+    marker.style.bottom = markerBottom + 'px';
+  }
+
+  // Scroll so the player marker is visible
+  setTimeout(() => {
+    const topRung = rungs.querySelector(`[data-rung="${n}"]`);
+    if (topRung) topRung.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 200);
+}
+
+// ═══════════════════════════════════════════════
+// STATS PAGE
+// ═══════════════════════════════════════════════
+function renderStats(data) {
+  const today = todayStr(), now = new Date();
+  const dow = now.getDay(), diffToMon = dow===0?6:dow-1;
+  const wkStart = new Date(now); wkStart.setDate(now.getDate()-diffToMon); wkStart.setHours(0,0,0,0);
+  const mStart = new Date(now.getFullYear(),now.getMonth(),1);
+  const target = data.target||10;
+  const byCounts={};
+  data.wins.forEach(w=>{ byCounts[w.date]=(byCounts[w.date]||0)+1; });
+  const goalDaysHit = Object.values(byCounts).filter(c=>c>=target).length;
+  const bestDay = Object.values(byCounts).length ? Math.max(...Object.values(byCounts)) : 0;
+
+  document.getElementById('statToday').textContent    = data.wins.filter(w=>w.date===today).length;
+  document.getElementById('statWeek').textContent     = data.wins.filter(w=>new Date(w.time)>=wkStart).length;
+  document.getElementById('statMonth').textContent    = data.wins.filter(w=>new Date(w.time)>=mStart).length;
+  document.getElementById('statAllTime').textContent  = data.wins.length;
+  document.getElementById('statGoalDays').textContent = goalDaysHit;
+  document.getElementById('statBestDay').textContent  = bestDay;
+  renderChart(data, currentChart);
+}
+
+let currentChart = 'week';
+function switchChart(type, btn) {
+  currentChart = type;
+  document.querySelectorAll('.chart-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); renderChart(loadData(), type);
+}
+
+function renderChart(data, type) {
+  const bars=document.getElementById('chartBars'), lbls=document.getElementById('chartLabels');
+  const today=todayStr(), now=new Date(), target=data.target||10;
+  let cols=[];
+
+  if (type==='week') {
+    const dow=now.getDay(), diff=dow===0?6:dow-1;
+    const days=['M','T','W','T','F','S','S'];
+    for(let i=0;i<7;i++){
+      const d=new Date(now); d.setDate(now.getDate()-diff+i); d.setHours(0,0,0,0);
+      const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const count=data.wins.filter(w=>w.date===ds).length;
+      cols.push({label:days[i],count,isToday:ds===today,goalHit:count>=target});
+    }
+  } else if (type==='month') {
+    const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+    for(let i=1;i<=dim;i++){
+      const ds=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+      const count=data.wins.filter(w=>w.date===ds).length;
+      cols.push({label:i%5===1||i===dim?String(i):'',count,isToday:ds===today,goalHit:count>=target});
+    }
+  } else {
+    const groups={}, byCounts={};
+    data.wins.forEach(w=>{ const k=w.date.slice(0,7); groups[k]=(groups[k]||0)+1; byCounts[w.date]=(byCounts[w.date]||0)+1; });
+    const gbm={};
+    Object.entries(byCounts).forEach(([d,c])=>{ const k=d.slice(0,7); if(!gbm[k])gbm[k]=0; if(c>=target)gbm[k]++; });
+    const mns=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const tm=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    for(let i=11;i>=0;i--){
+      const d2=new Date(now.getFullYear(),now.getMonth()-i,1);
+      const key=`${d2.getFullYear()}-${String(d2.getMonth()+1).padStart(2,'0')}`;
+      cols.push({label:mns[d2.getMonth()],count:groups[key]||0,isToday:key===tm,goalHit:(gbm[key]||0)>0});
+    }
+  }
+
+  const maxC = Math.max(...cols.map(c=>c.count), target, 1);
+  bars.innerHTML = cols.map(c=>{
+    const h=Math.max((c.count/maxC)*100,c.count>0?3:0);
+    const cc=c.count>0?(c.isToday?'today-count':(c.goalHit?'goal-count':'has-wins')):'';
+    const bc=c.goalHit?'bar goal-bar':(c.isToday?'bar today':'bar');
+    return `<div class="bar-col"><div class="bar-count ${cc}">${c.count||''}</div><div class="${bc}" style="height:${h}%"></div></div>`;
+  }).join('');
+  lbls.innerHTML = cols.map(c=>`<div class="bar-label ${c.isToday?'today':''}">${c.label}</div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════════
+function renderHistory(data) {
+  const list=document.getElementById('historyList'), target=data.target||10;
+  if (!data.wins.length) {
+    list.innerHTML=`<div class="empty"><span class="empty-icon">📜</span><div class="empty-text">Your win history will appear here.</div></div>`;
+    return;
+  }
+  const grouped={};
+  data.wins.forEach(w=>{ if(!grouped[w.date])grouped[w.date]=[]; grouped[w.date].push(w); });
+  const dates=Object.keys(grouped).sort((a,b)=>b.localeCompare(a));
+  list.innerHTML=dates.map(date=>{
+    const ws=grouped[date], hitGoal=ws.length>=target;
+    return `<div class="history-group">
+      <div class="history-date">
+        ${fmtDate(date)} · ${ws.length} win${ws.length>1?'s':''}
+        ${hitGoal?'<span class="history-goal-badge">🎯 Goal</span>':''}
+      </div>
+      ${ws.map((w,i)=>`<div class="hist-item">
+        <div class="hist-rank">#${ws.length-i}</div>
+        <div class="hist-label">${escHtml(w.label)}</div>
+        <div class="hist-time">${fmt12h(w.time)}</div>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════
+let tempTarget=10;
+function initSettings() {
+  tempTarget=loadData().target||10;
+  document.getElementById('targetDisplay').textContent=tempTarget;
+  document.getElementById('headerTarget').textContent=tempTarget;
+}
+function changeTarget(d) {
+  tempTarget=Math.max(1,Math.min(100,tempTarget+d));
+  document.getElementById('targetDisplay').textContent=tempTarget;
+}
+function saveTarget() {
+  const data=loadData(); data.target=tempTarget; saveData(data);
+  document.getElementById('headerTarget').textContent=tempTarget;
+  const c=document.getElementById('saveConfirm'); c.classList.add('show');
+  setTimeout(()=>c.classList.remove('show'),2000);
+  renderAll(false);
+}
+function resetData() {
+  if(confirm('Delete ALL wins? This cannot be undone.')) {
+    const data=loadData(); data.wins=[]; saveData(data); renderAll(false);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// MODALS & FX
+// ═══════════════════════════════════════════════
+function showMilestone(total) {
+  const q=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  const e=MILESTONE_EMOJIS[Math.floor(Math.random()*MILESTONE_EMOJIS.length)];
+  document.getElementById('modalEmoji').textContent=e;
+  document.getElementById('modalStreak').textContent=total;
+  document.getElementById('modalTitle').textContent=`${total} WINS! 🔥`;
+  document.getElementById('modalQuote').textContent=`"${q}"`;
+  document.getElementById('milestoneModal').classList.add('show');
+  launchConfetti();
+}
+function showGoalModal(target) {
+  const q=GOAL_QUOTES[Math.floor(Math.random()*GOAL_QUOTES.length)];
+  document.getElementById('goalModalNum').textContent=target;
+  document.getElementById('goalModalQuote').textContent=`"${q}"`;
+  document.getElementById('goalModal').classList.add('show');
+  launchConfetti();
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+  document.getElementById('confettiContainer').innerHTML='';
+}
+function launchConfetti() {
+  const c=document.getElementById('confettiContainer'); c.innerHTML='';
+  for(let i=0;i<80;i++){
+    const p=document.createElement('div'); p.classList.add('confetti-piece');
+    const col=COLORS[Math.floor(Math.random()*COLORS.length)], sz=6+Math.random()*10;
+    p.style.cssText=`left:${Math.random()*100}%;background:${col};width:${sz}px;height:${sz}px;border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${1.5+Math.random()*1.5}s;animation-delay:${Math.random()*.8}s;`;
+    c.appendChild(p);
+  }
+  setTimeout(()=>c.innerHTML='',3500);
+}
+
+// ═══════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════
+function switchPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(name==='stats')    renderStats(loadData());
+  if(name==='history')  renderHistory(loadData());
+  if(name==='settings') initSettings();
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+initSettings();
+renderAll(false);
+</script>
+</body>
+</html>
